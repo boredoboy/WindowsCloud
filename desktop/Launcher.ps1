@@ -8,7 +8,6 @@ Add-Type -AssemblyName System.Drawing
 $root = $PSScriptRoot
 $stateDir = Join-Path $env:LOCALAPPDATA 'DihantCloudPC'
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-$pauseFlag = Join-Path $stateDir 'wallpaper.paused'
 $liveScript = Join-Path $root 'LiveWallpaper.ps1'
 
 function Show-Message([string]$Text) {
@@ -24,39 +23,12 @@ $muted = [System.Drawing.Color]::FromArgb(165, 178, 196)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'Dihant Cloud PC | Workspace Hub'
-$form.Size = New-Object System.Drawing.Size(1020, 720)
-$form.MinimumSize = New-Object System.Drawing.Size(860, 620)
+$form.Size = New-Object System.Drawing.Size(960, 650)
+$form.MinimumSize = New-Object System.Drawing.Size(760, 520)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
 $form.BackColor = $bgDark
 $form.ForeColor = [System.Drawing.Color]::WhiteSmoke
-
-$title = New-Object System.Windows.Forms.Label
-$title.Text = 'Dihant Cloud PC'
-$title.Font = New-Object System.Drawing.Font('Segoe UI', 22, [System.Drawing.FontStyle]::Bold)
-$title.ForeColor = $accent
-$title.SetBounds(24, 14, 450, 40)
-$form.Controls.Add($title)
-
-$subtitle = New-Object System.Windows.Forms.Label
-$subtitle.SetBounds(26, 55, 950, 24)
-$subtitle.ForeColor = $muted
-$subtitle.Text = 'Windows Server 2022  |  16 GB RAM  |  On-Demand App Hub (109 apps) & Live Wallpaper'
-$form.Controls.Add($subtitle)
-
-$tabs = New-Object System.Windows.Forms.TabControl
-$tabs.SetBounds(24, 88, 956, 535)
-$tabs.Anchor = 'Top,Bottom,Left,Right'
-$form.Controls.Add($tabs)
-
-function New-Tab([string]$Name) {
-    $tab = New-Object System.Windows.Forms.TabPage
-    $tab.Text = $Name
-    $tab.BackColor = $panelDark
-    $tab.ForeColor = [System.Drawing.Color]::WhiteSmoke
-    $tabs.TabPages.Add($tab)
-    return $tab
-}
 
 function Add-Button($Parent, [string]$Text, [int]$X, [int]$Y, [int]$W, [int]$H, [scriptblock]$Action, [bool]$Ghost = $false) {
     $b = New-Object System.Windows.Forms.Button
@@ -86,13 +58,72 @@ function Add-Label($Parent, [string]$Text, [int]$X, [int]$Y, [int]$W, [int]$H = 
     return $l
 }
 
+$headerPanel = New-Object System.Windows.Forms.Panel
+$headerPanel.Dock = 'Top'
+$headerPanel.Height = 76
+$headerPanel.BackColor = $bgDark
+$form.Controls.Add($headerPanel)
+
+$title = New-Object System.Windows.Forms.Label
+$title.Text = 'Dihant Cloud PC'
+$title.Font = New-Object System.Drawing.Font('Segoe UI', 21, [System.Drawing.FontStyle]::Bold)
+$title.ForeColor = $accent
+$title.SetBounds(18, 8, 450, 38)
+$headerPanel.Controls.Add($title)
+
+$subtitle = New-Object System.Windows.Forms.Label
+$subtitle.SetBounds(20, 48, 900, 22)
+$subtitle.ForeColor = $muted
+$subtitle.Text = 'Windows Server 2022  |  16 GB RAM  |  On-Demand App Hub (109 apps) & Live Wallpaper'
+$headerPanel.Controls.Add($subtitle)
+
+$footerPanel = New-Object System.Windows.Forms.Panel
+$footerPanel.Dock = 'Bottom'
+$footerPanel.Height = 48
+$footerPanel.BackColor = $bgDark
+$form.Controls.Add($footerPanel)
+
+Add-Button $footerPanel 'Pause/Resume Wallpaper' 18 6 195 34 {
+    if (Test-Path $liveScript) {
+        Start-Process powershell.exe -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $liveScript + '" -TogglePause') -WindowStyle Hidden
+    }
+} $true | Out-Null
+
+Add-Button $footerPanel 'Open Downloads' 223 6 145 34 {
+    Start-Process explorer.exe (Join-Path $env:USERPROFILE 'Downloads')
+} $true | Out-Null
+
+Add-Button $footerPanel 'Open D:\ Temp' 378 6 135 34 {
+    Start-Process explorer.exe 'D:\'
+} $true | Out-Null
+
+$fWarn = Add-Label $footerPanel 'Temporary session | Save files before timeout' 525 12 400 22
+$fWarn.ForeColor = $muted
+
+$tabs = New-Object System.Windows.Forms.TabControl
+$tabs.Dock = 'Fill'
+$form.Controls.Add($tabs)
+
+$headerPanel.BringToFront()
+$footerPanel.BringToFront()
+$tabs.BringToFront()
+
+function New-Tab([string]$Name) {
+    $tab = New-Object System.Windows.Forms.TabPage
+    $tab.Text = $Name
+    $tab.BackColor = $panelDark
+    $tab.ForeColor = [System.Drawing.Color]::WhiteSmoke
+    $tab.Padding = New-Object System.Windows.Forms.Padding(8)
+    $tabs.TabPages.Add($tab)
+    return $tab
+}
+
 $appTab = New-Tab 'App Hub (109)'
 $launchTab = New-Tab 'Quick Launch & Folders'
 $wallTab = New-Tab 'Wallpaper & System'
 
 # === APP CATALOG ===
 $catalog = @(
-    # IDEs & Editors
     @{Id='vscode';Name='Visual Studio Code';Cat='IDEs & Editors';Desc='Modern code editor with extensions'},
     @{Id='cursoride';Name='Cursor IDE';Cat='IDEs & Editors';Desc='AI-powered code editor'},
     @{Id='notepadplusplus';Name='Notepad++';Cat='IDEs & Editors';Desc='Fast lightweight text & code editor'},
@@ -109,7 +140,6 @@ $catalog = @(
     @{Id='datagrip';Name='DataGrip';Cat='IDEs & Editors';Desc='Database IDE by JetBrains (trial/license)'},
     @{Id='visualstudio2022community';Name='Visual Studio 2022 Community';Cat='IDEs & Editors';Desc='Full Microsoft IDE (very large)'},
 
-    # Git & DevOps
     @{Id='git';Name='Git';Cat='Git & DevOps';Desc='Distributed version control (already on runner)'},
     @{Id='gh';Name='GitHub CLI';Cat='Git & DevOps';Desc='Official GitHub command line tool'},
     @{Id='lazygit';Name='Lazygit';Cat='Git & DevOps';Desc='Terminal UI for Git'},
@@ -129,7 +159,6 @@ $catalog = @(
     @{Id='openssh';Name='OpenSSH';Cat='Git & DevOps';Desc='SSH client & keygen tools'},
     @{Id='openssl';Name='OpenSSL';Cat='Git & DevOps';Desc='TLS/SSL & cryptography toolkit'},
 
-    # Languages & SDKs
     @{Id='python3';Name='Python 3';Cat='Languages & SDKs';Desc='Python interpreter & pip'},
     @{Id='nodejs-lts';Name='Node.js LTS';Cat='Languages & SDKs';Desc='JavaScript runtime & npm'},
     @{Id='nvm';Name='NVM for Windows';Cat='Languages & SDKs';Desc='Node.js version manager'},
@@ -142,7 +171,6 @@ $catalog = @(
     @{Id='cmake';Name='CMake';Cat='Languages & SDKs';Desc='Cross-platform C/C++ build system'},
     @{Id='ninja';Name='Ninja';Cat='Languages & SDKs';Desc='Small fast build system'},
 
-    # API, Databases & Network
     @{Id='postman';Name='Postman';Cat='API & Databases';Desc='API testing & collaboration platform'},
     @{Id='insomnia-rest-api-client';Name='Insomnia';Cat='API & Databases';Desc='REST & GraphQL API client'},
     @{Id='dbeaver';Name='DBeaver';Cat='API & Databases';Desc='Universal SQL database GUI'},
@@ -158,7 +186,6 @@ $catalog = @(
     @{Id='nmap';Name='Nmap';Cat='API & Databases';Desc='Network security scanner'},
     @{Id='openvpn';Name='OpenVPN';Cat='API & Databases';Desc='Open-source VPN client'},
 
-    # Browsers & Comms
     @{Id='googlechrome';Name='Google Chrome';Cat='Browsers & Comms';Desc='Web browser (already on runner)'},
     @{Id='firefox';Name='Mozilla Firefox';Cat='Browsers & Comms';Desc='Open-source browser (already on runner)'},
     @{Id='brave';Name='Brave Browser';Cat='Browsers & Comms';Desc='Chromium browser with built-in adblock'},
@@ -171,7 +198,6 @@ $catalog = @(
     @{Id='thunderbird';Name='Mozilla Thunderbird';Cat='Browsers & Comms';Desc='Email & calendar client'},
     @{Id='zoom';Name='Zoom Workplace';Cat='Browsers & Comms';Desc='Video conferencing client'},
 
-    # Files, Productivity & Security
     @{Id='7zip';Name='7-Zip';Cat='Files & Productivity';Desc='Fast open-source archiver'},
     @{Id='winrar';Name='WinRAR';Cat='Files & Productivity';Desc='Classic RAR/ZIP archiver'},
     @{Id='everything';Name='Everything Search';Cat='Files & Productivity';Desc='Instant file search by name'},
@@ -188,7 +214,6 @@ $catalog = @(
     @{Id='veracrypt';Name='VeraCrypt';Cat='Files & Productivity';Desc='Disk & container encryption'},
     @{Id='unigetui';Name='UniGetUI';Cat='Files & Productivity';Desc='GUI for Chocolatey, Winget & Scoop'},
 
-    # System & Utilities
     @{Id='powertoys';Name='Microsoft PowerToys';Cat='System & Utilities';Desc='Windows power-user utilities'},
     @{Id='sysinternals';Name='Sysinternals Suite';Cat='System & Utilities';Desc='Process Explorer, Autoruns, TCPView'},
     @{Id='sharex';Name='ShareX';Cat='System & Utilities';Desc='Advanced screenshot & screen capture'},
@@ -198,7 +223,6 @@ $catalog = @(
     @{Id='rufus';Name='Rufus';Cat='System & Utilities';Desc='Bootable USB drive creator'},
     @{Id='autohotkey.portable';Name='AutoHotkey';Cat='System & Utilities';Desc='Windows automation scripting'},
 
-    # Media, Graphics & 3D
     @{Id='vlc';Name='VLC Media Player';Cat='Media & 3D';Desc='Plays any video or audio format'},
     @{Id='mpvio.install';Name='mpv Player';Cat='Media & 3D';Desc='Minimalist high-quality player'},
     @{Id='ffmpeg';Name='FFmpeg';Cat='Media & 3D';Desc='Audio/video converter CLI'},
@@ -248,17 +272,23 @@ function Refresh-InstalledState {
     }
 }
 
-# === TAB 1: APP HUB ===
-Add-Label $appTab 'Search apps:' 16 14 95
+# === TAB 1: APP HUB (100% Dock-based layout) ===
+$appTop = New-Object System.Windows.Forms.Panel
+$appTop.Dock = 'Top'
+$appTop.Height = 44
+$appTop.BackColor = $panelDark
+$appTab.Controls.Add($appTop)
+
+Add-Label $appTop 'Search:' 8 10 58
 $appSearch = New-Object System.Windows.Forms.TextBox
-$appSearch.SetBounds(115, 11, 290, 28)
+$appSearch.SetBounds(70, 7, 250, 28)
 $appSearch.BackColor = $inputDark
 $appSearch.ForeColor = [System.Drawing.Color]::WhiteSmoke
-$appTab.Controls.Add($appSearch)
+$appTop.Controls.Add($appSearch)
 
-Add-Label $appTab 'Category:' 422 14 75
+Add-Label $appTop 'Category:' 334 10 72
 $catBox = New-Object System.Windows.Forms.ComboBox
-$catBox.SetBounds(502, 11, 220, 28)
+$catBox.SetBounds(410, 7, 210, 28)
 $catBox.DropDownStyle = 'DropDownList'
 $catBox.BackColor = $inputDark
 $catBox.ForeColor = [System.Drawing.Color]::WhiteSmoke
@@ -266,60 +296,19 @@ $catBox.ForeColor = [System.Drawing.Color]::WhiteSmoke
 $cats = $catalog | ForEach-Object { $_.Cat } | Select-Object -Unique
 foreach ($c in $cats) { [void]$catBox.Items.Add($c) }
 $catBox.SelectedIndex = 0
-$appTab.Controls.Add($catBox)
+$appTop.Controls.Add($catBox)
 
-$selectedCountLabel = Add-Label $appTab 'Selected: 0 apps' 740 14 195
+$selectedCountLabel = Add-Label $appTop 'Selected: 0 apps' 635 10 190
 $selectedCountLabel.ForeColor = $accent
-$selectedCountLabel.TextAlign = 'MiddleRight'
 
-$appList = New-Object System.Windows.Forms.CheckedListBox
-$appList.SetBounds(16, 48, 635, 392)
-$appList.Anchor = 'Top,Bottom,Left,Right'
-$appList.CheckOnClick = $true
-$appList.BackColor = $bgDark
-$appList.ForeColor = [System.Drawing.Color]::WhiteSmoke
-$appList.BorderStyle = 'FixedSingle'
-$appList.Font = New-Object System.Drawing.Font('Segoe UI', 10)
-$appTab.Controls.Add($appList)
-
-# Right sidebar: Presets
-$packPanel = New-Object System.Windows.Forms.Panel
-$packPanel.SetBounds(668, 48, 266, 392)
-$packPanel.Anchor = 'Top,Bottom,Right'
-$packPanel.BackColor = $bgDark
-$appTab.Controls.Add($packPanel)
-
-$pHead = Add-Label $packPanel 'QUICK PACKS' 12 12 240
-$pHead.ForeColor = $accent
-$pHead.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-
-$packs = [ordered]@{
-    'Starter Pack' = @('vscode','winrar','telegram','everything','notepadplusplus','microsoft-windows-terminal')
-    'Web & JS Dev' = @('vscode','nodejs-lts','pnpm','postman','dbeaver','microsoft-windows-terminal','gh')
-    'Python & Data' = @('pycharm-community','vscode','dbeaver','sqlitebrowser.install','postman','python3')
-    'Backend & DevOps' = @('vscode','golang','rustup.install','docker-cli','kubernetes-cli','terraform','postman','winscp','putty')
-    'SysAdmin & Net' = @('winscp','putty','wireshark','nmap','wiztree','everything','sysinternals','notepadplusplus')
-    'Media & 3D' = @('blender','gimp','krita','inkscape','vlc','ffmpeg','obs-studio','audacity','yt-dlp')
-    'Privacy & Comms' = @('telegram','discord','brave','tor-browser','keepassxc','veracrypt')
-}
-
-$py = 44
-foreach ($packName in $packs.Keys) {
-    $currentPackName = $packName
-    Add-Button $packPanel ('+ ' + $currentPackName) 12 $py 242 34 ({
-        foreach ($pid in $packs[$currentPackName]) { [void]$script:selectedIds.Add($pid) }
-        Refresh-AppList
-    }.GetNewClosure()) $true | Out-Null
-    $py += 42
-}
-
-Add-Button $packPanel 'Clear Selection' 12 ($py + 6) 242 34 {
-    $script:selectedIds.Clear()
-    Refresh-AppList
-} $true | Out-Null
+$appBottom = New-Object System.Windows.Forms.Panel
+$appBottom.Dock = 'Bottom'
+$appBottom.Height = 56
+$appBottom.BackColor = $panelDark
+$appTab.Controls.Add($appBottom)
 
 $script:installerProcess = $null
-$installBtn = Add-Button $appTab 'Install Selected Apps' 16 452 225 40 {
+Add-Button $appBottom 'Install Selected Apps' 8 10 220 38 {
     if ($script:installerProcess -and -not $script:installerProcess.HasExited) {
         Show-Message 'An installation is already running. Wait for its window to finish.'
         return
@@ -337,24 +326,71 @@ $installBtn = Add-Button $appTab 'Install Selected Apps' 16 452 225 40 {
     } catch {
         Show-Message ('Installation failed to start: ' + $_.Exception.Message)
     }
-}
-$installBtn.Anchor = 'Bottom,Left'
+} | Out-Null
 
-$refreshBtn = Add-Button $appTab 'Refresh Status' 254 452 150 40 {
+Add-Button $appBottom 'Refresh Status' 238 10 140 38 {
     Refresh-InstalledState
     Refresh-AppList
-} $true
-$refreshBtn.Anchor = 'Bottom,Left'
+} $true | Out-Null
 
-$logsBtn = Add-Button $appTab 'Open Install Logs' 416 452 165 40 {
+Add-Button $appBottom 'Open Install Logs' 388 10 155 38 {
     Start-Process explorer.exe $stateDir
-} $true
-$logsBtn.Anchor = 'Bottom,Left'
+} $true | Out-Null
 
-$hintLbl = Add-Label $appTab 'Note: Blender auto-deploys Mesa3D software OpenGL. Unity Hub is fast, but Unity Editor is 5-15GB.' 595 452 345 40
+$hintLbl = Add-Label $appBottom 'Blender auto-deploys Mesa3D OpenGL. Unity Editor is 5-15GB.' 555 10 360 36
 $hintLbl.ForeColor = $muted
 $hintLbl.Font = New-Object System.Drawing.Font('Segoe UI', 8.5)
-$hintLbl.Anchor = 'Bottom,Left,Right'
+
+$packPanel = New-Object System.Windows.Forms.Panel
+$packPanel.Dock = 'Right'
+$packPanel.Width = 248
+$packPanel.BackColor = $bgDark
+$packPanel.AutoScroll = $true
+$appTab.Controls.Add($packPanel)
+
+$pHead = Add-Label $packPanel 'QUICK PACKS' 12 10 220
+$pHead.ForeColor = $accent
+$pHead.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+
+$packs = [ordered]@{
+    'Starter Pack' = @('vscode','winrar','telegram','everything','notepadplusplus','microsoft-windows-terminal')
+    'Web & JS Dev' = @('vscode','nodejs-lts','pnpm','postman','dbeaver','microsoft-windows-terminal','gh')
+    'Python & Data' = @('pycharm-community','vscode','dbeaver','sqlitebrowser.install','postman','python3')
+    'Backend & DevOps' = @('vscode','golang','rustup.install','docker-cli','kubernetes-cli','terraform','postman','winscp','putty')
+    'SysAdmin & Net' = @('winscp','putty','wireshark','nmap','wiztree','everything','sysinternals','notepadplusplus')
+    'Media & 3D' = @('blender','gimp','krita','inkscape','vlc','ffmpeg','obs-studio','audacity','yt-dlp')
+    'Privacy & Comms' = @('telegram','discord','brave','tor-browser','keepassxc','veracrypt')
+}
+
+$py = 40
+foreach ($packName in $packs.Keys) {
+    $currentPackName = $packName
+    Add-Button $packPanel ('+ ' + $currentPackName) 12 $py 216 32 ({
+        foreach ($pid in $packs[$currentPackName]) { [void]$script:selectedIds.Add($pid) }
+        Refresh-AppList
+    }.GetNewClosure()) $true | Out-Null
+    $py += 38
+}
+
+Add-Button $packPanel 'Clear Selection' 12 ($py + 6) 216 32 {
+    $script:selectedIds.Clear()
+    Refresh-AppList
+} $true | Out-Null
+
+$appList = New-Object System.Windows.Forms.CheckedListBox
+$appList.Dock = 'Fill'
+$appList.IntegralHeight = $false
+$appList.CheckOnClick = $true
+$appList.BackColor = $bgDark
+$appList.ForeColor = [System.Drawing.Color]::WhiteSmoke
+$appList.BorderStyle = 'FixedSingle'
+$appList.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+$appTab.Controls.Add($appList)
+
+$appTop.BringToFront()
+$appBottom.BringToFront()
+$packPanel.BringToFront()
+$appList.BringToFront()
 
 function Refresh-AppList {
     $script:suppressCheck = $true
@@ -368,7 +404,7 @@ function Refresh-AppList {
     })
     foreach ($app in $script:visibleCatalog) {
         $tag = if ($script:installedIds.Contains($app.Id.ToLower())) { '[Installed] ' } else { '' }
-        $line = "$tag$($app.Name)  —  $($app.Desc)  ($($app.Id))"
+        $line = "$tag$($app.Name)  -  $($app.Desc)  ($($app.Id))"
         $idx = $appList.Items.Add($line)
         if ($script:selectedIds.Contains($app.Id)) {
             $appList.SetItemChecked($idx, $true)
@@ -395,21 +431,36 @@ $appSearch.Add_TextChanged({ Refresh-AppList })
 $catBox.Add_SelectedIndexChanged({ Refresh-AppList })
 
 # === TAB 2: QUICK LAUNCH & FOLDERS ===
-Add-Label $launchTab 'Search apps & folders:' 16 16 170
+$qTop = New-Object System.Windows.Forms.Panel
+$qTop.Dock = 'Top'
+$qTop.Height = 44
+$qTop.BackColor = $panelDark
+$launchTab.Controls.Add($qTop)
+
+Add-Label $qTop 'Search apps & folders:' 8 10 160
 $quickSearch = New-Object System.Windows.Forms.TextBox
-$quickSearch.SetBounds(190, 13, 740, 28)
-$quickSearch.Anchor = 'Top,Left,Right'
+$quickSearch.SetBounds(175, 7, 450, 28)
 $quickSearch.BackColor = $inputDark
 $quickSearch.ForeColor = [System.Drawing.Color]::WhiteSmoke
-$launchTab.Controls.Add($quickSearch)
+$qTop.Controls.Add($quickSearch)
+
+$qBottom = New-Object System.Windows.Forms.Panel
+$qBottom.Dock = 'Bottom'
+$qBottom.Height = 52
+$qBottom.BackColor = $panelDark
+$launchTab.Controls.Add($qBottom)
 
 $quickList = New-Object System.Windows.Forms.ListBox
-$quickList.SetBounds(16, 52, 914, 388)
-$quickList.Anchor = 'Top,Bottom,Left,Right'
+$quickList.Dock = 'Fill'
+$quickList.IntegralHeight = $false
 $quickList.BackColor = $bgDark
 $quickList.ForeColor = [System.Drawing.Color]::WhiteSmoke
 $quickList.Font = New-Object System.Drawing.Font('Segoe UI', 11)
 $launchTab.Controls.Add($quickList)
+
+$qTop.BringToFront()
+$qBottom.BringToFront()
+$quickList.BringToFront()
 
 $script:quickItems = New-Object System.Collections.Generic.List[object]
 function Add-QuickItem([string]$Name, [string]$Target) {
@@ -455,36 +506,42 @@ $quickList.Add_DoubleClick({ Open-QuickSelected })
 $quickList.Add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Enter') { Open-QuickSelected; $e.Handled = $true } })
 $quickSearch.Add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Enter') { Open-QuickSelected; $e.SuppressKeyPress = $true } })
 
-$openBtn = Add-Button $launchTab 'Open Selected' 16 452 170 40 { Open-QuickSelected }
-$openBtn.Anchor = 'Bottom,Left'
-$rescanBtn = Add-Button $launchTab 'Rescan Shortcuts' 200 452 170 40 { Build-QuickItems; Refresh-QuickList } $true
-$rescanBtn.Anchor = 'Bottom,Left'
+Add-Button $qBottom 'Open Selected' 8 8 170 36 { Open-QuickSelected } | Out-Null
+Add-Button $qBottom 'Rescan Shortcuts' 190 8 170 36 { Build-QuickItems; Refresh-QuickList } $true | Out-Null
 
 # === TAB 3: WALLPAPER & SYSTEM ===
-$wHead = Add-Label $wallTab 'Live & Static Wallpaper Controls' 20 20 450 30
+$wTop = New-Object System.Windows.Forms.Panel
+$wTop.Dock = 'Top'
+$wTop.Height = 200
+$wTop.BackColor = $panelDark
+$wallTab.Controls.Add($wTop)
+
+$wHead = Add-Label $wTop 'Live & Static Wallpaper Controls' 12 10 450 28
 $wHead.Font = New-Object System.Drawing.Font('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
 $wHead.ForeColor = $accent
 
-Add-Label $wallTab 'Live wallpaper (assets/live-wallpaper.mp4) automatically pauses whenever any window covers the desktop.' 20 56 880 26
+Add-Label $wTop 'Live wallpaper (assets/live-wallpaper.mp4) automatically pauses whenever any window covers the desktop.' 12 44 850 24
 
-Add-Button $wallTab 'Pause / Resume Live' 20 96 200 40 {
+Add-Button $wTop 'Pause / Resume Live' 12 80 195 38 {
     if (Test-Path $liveScript) {
         Start-Process powershell.exe -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $liveScript + '" -TogglePause') -WindowStyle Hidden
     }
-}
-Add-Button $wallTab 'Start / Restart Live' 235 96 200 40 {
+} | Out-Null
+
+Add-Button $wTop 'Start / Restart Live' 220 80 195 38 {
     if (Test-Path $liveScript) {
         Start-Process powershell.exe -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $liveScript + '" -Stop') -WindowStyle Hidden -Wait
         Start-Process powershell.exe -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $liveScript + '"') -WindowStyle Hidden
     }
-} $true
-Add-Button $wallTab 'Switch to Static JPG' 450 96 200 40 {
+} $true | Out-Null
+
+Add-Button $wTop 'Switch to Static JPG' 428 80 195 38 {
     if (Test-Path $liveScript) {
         Start-Process powershell.exe -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $liveScript + '" -Stop') -WindowStyle Hidden
     }
-} $true
+} $true | Out-Null
 
-Add-Button $wallTab 'Pick Custom Video/Image from PC...' 20 156 290 40 {
+Add-Button $wTop 'Pick Custom Video/Image from PC...' 12 134 290 38 {
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
     $dlg.Filter = 'Wallpaper Media (*.mp4;*.jpg;*.jpeg;*.png;*.bmp)|*.mp4;*.jpg;*.jpeg;*.png;*.bmp'
     if ($dlg.ShowDialog() -eq 'OK') {
@@ -508,13 +565,12 @@ Add-Button $wallTab 'Pick Custom Video/Image from PC...' 20 156 290 40 {
             Show-Message 'Static wallpaper updated!'
         }
     }
-} $true
+} $true | Out-Null
 
 $sysInfoBox = New-Object System.Windows.Forms.TextBox
 $sysInfoBox.Multiline = $true
 $sysInfoBox.ReadOnly = $true
-$sysInfoBox.SetBounds(20, 220, 900, 260)
-$sysInfoBox.Anchor = 'Top,Bottom,Left,Right'
+$sysInfoBox.Dock = 'Fill'
 $sysInfoBox.BackColor = $bgDark
 $sysInfoBox.ForeColor = [System.Drawing.Color]::WhiteSmoke
 $sysInfoBox.Font = New-Object System.Drawing.Font('Consolas', 10)
@@ -537,28 +593,8 @@ $sysInfoBox.Text = @(
 ) -join "`r`n"
 $wallTab.Controls.Add($sysInfoBox)
 
-# Footer buttons
-$fPause = Add-Button $form 'Pause/Resume Wallpaper' 24 635 205 36 {
-    if (Test-Path $liveScript) {
-        Start-Process powershell.exe -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $liveScript + '" -TogglePause') -WindowStyle Hidden
-    }
-} $true
-$fPause.Anchor = 'Bottom,Left'
-
-$fDl = Add-Button $form 'Open Downloads' 242 635 160 36 {
-    Start-Process explorer.exe (Join-Path $env:USERPROFILE 'Downloads')
-} $true
-$fDl.Anchor = 'Bottom,Left'
-
-$fD = Add-Button $form 'Open D:\ Temp' 414 635 150 36 {
-    Start-Process explorer.exe 'D:\'
-} $true
-$fD.Anchor = 'Bottom,Left'
-
-$fWarn = Add-Label $form 'Temporary session  |  Save files before session ends' 585 642 390 24
-$fWarn.ForeColor = $muted
-$fWarn.TextAlign = 'MiddleRight'
-$fWarn.Anchor = 'Bottom,Right'
+$wTop.BringToFront()
+$sysInfoBox.BringToFront()
 
 Refresh-InstalledState
 Refresh-AppList
